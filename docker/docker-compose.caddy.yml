@@ -1,0 +1,37 @@
+# Overlay for Caddy reverse proxy with auto-TLS
+# Usage: docker-compose -f docker-compose.prod.yml -f docker-compose.caddy.yml up -d
+
+version: '3.8'
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: acp-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"  # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      - ACP_DOMAIN=${ACP_DOMAIN:-localhost}
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.25'
+
+  api:
+    # Override: don't expose port directly when using Caddy
+    ports: !override
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  caddy_data:
+  caddy_config:
