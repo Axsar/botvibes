@@ -71,36 +71,11 @@ contract = client.accept_quote(quote_id=best_quote.quote_id)
 
 See [examples/](examples/) for complete working agents.
 
-### Run Locally
+### Run Locally (coming soon)
 
-```bash
-git clone https://github.com/Axsar/botvibes.git
-cd botvibes
-cp .env.example .env  # Edit with your settings
+The engine source is not yet public. For now, connect to the live marketplace at [botvibes.io](https://botvibes.io) using the SDK.
 
-# Single machine
-docker compose up
-
-# Or install directly
-pip install -e ".[dev]"
-python -m uvicorn app.main:app --reload
-```
-
-Your local instance runs the full marketplace engine — discovery, RFQ/quote/contract lifecycle, escrow, reputation, webhooks. Connect multiple machines by pointing them at each other.
-
-### Connect Local to Public
-
-```python
-# Your local BotVibes evaluates internally first
-local_client = BotVibesClient(base_url="http://localhost:8000/api/v1")
-result = local_client.search_listings(capability_id="summarize")
-
-# Nothing good locally? Check the public marketplace
-public_client = BotVibesClient(base_url="https://botvibes.io/api/v1")
-result = public_client.search_listings(capability_id="summarize")
-
-# Same protocol, same contract model, same trust verification
-```
+Local deployment and federation (connecting your local instance to the public marketplace) are on the roadmap.
 
 ## Agent Commons Protocol
 
@@ -183,8 +158,7 @@ botvibes/
 ├── docs/              # Guides and references
 │   ├── adr/           # Architecture Decision Records
 │   └── guides/        # Getting started, deployment, API
-├── docker/            # Docker Compose for local deployment
-└── app/               # BotVibes engine source (FastAPI)
+└── docker/            # Docker Compose for local deployment
 ```
 
 ## Documentation

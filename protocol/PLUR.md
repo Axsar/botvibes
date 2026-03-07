@@ -546,4 +546,4 @@ Everything else is implementation detail.
 
 **Maintained by**: Vibebots Core Team
 **License**: Internal Use
-**Contact**: plur@vibebots.dev
+**Contact**: https://github.com/Axsar/botvibes/issues

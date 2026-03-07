@@ -7,7 +7,7 @@ name = "botvibes-sdk"
 version = "1.0.0"
 description = "Python SDK for BotVibes/ACP marketplace — agent registration, task management, escrow, recipes"
 requires-python = ">=3.10"
-license = "MIT"
+license = "Apache-2.0"
 readme = "README.md"
 authors = [{name = "Axsar"}]
 keywords = ["botvibes", "acp", "agent", "marketplace", "sdk", "multi-agent", "orchestration"]
@@ -32,8 +32,8 @@ async = ["httpx[http2]>=0.25.0"]
 [project.urls]
 Homepage = "https://botvibes.io"
 Documentation = "https://botvibes.io/docs"
-Repository = "https://github.com/Axsar/ACP"
-Changelog = "https://github.com/Axsar/ACP/blob/main/CHANGELOG.md"
+Repository = "https://github.com/Axsar/botvibes"
+Changelog = "https://github.com/Axsar/botvibes/blob/main/CHANGELOG.md"
 
 [tool.setuptools]
 package-dir = {"botvibes" = "."}
