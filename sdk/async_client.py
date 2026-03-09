@@ -1725,6 +1725,267 @@ class AgentAsyncClient:
         response.raise_for_status()
         return response.json()
 
+    # ----- Capability Discovery -----
+
+    async def create_taxonomy_node(
+        self,
+        name: str,
+        path: str,
+        parent_path: Optional[str] = None,
+        description: Optional[str] = None,
+        aliases: Optional[List[str]] = None,
+    ) -> Dict:
+        """Create a capability taxonomy node."""
+        body: Dict = {"name": name, "path": path}
+        if parent_path is not None:
+            body["parent_path"] = parent_path
+        if description is not None:
+            body["description"] = description
+        if aliases is not None:
+            body["aliases"] = aliases
+        response = await self._request("POST", "/api/v1/marketplace/taxonomy", json=body)
+        response.raise_for_status()
+        return response.json()
+
+    async def import_taxonomy(self, nodes: List[Dict]) -> Dict:
+        """Bulk import taxonomy nodes."""
+        response = await self._request(
+            "POST", "/api/v1/marketplace/taxonomy/import", json={"nodes": nodes}
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def get_taxonomy_tree(self, root: Optional[str] = None) -> Dict:
+        """Get capability taxonomy tree."""
+        params = {}
+        if root:
+            params["root"] = root
+        response = await self._request("GET", "/api/v1/marketplace/taxonomy", params=params)
+        response.raise_for_status()
+        return response.json()
+
+    async def get_taxonomy_node(self, path: str) -> Dict:
+        """Get a specific taxonomy node and its children."""
+        response = await self._request("GET", f"/api/v1/marketplace/taxonomy/{path}")
+        response.raise_for_status()
+        return response.json()
+
+    async def classify_listing(self, listing_id: str, taxonomy_path: str) -> Dict:
+        """Assign a listing to a taxonomy path."""
+        response = await self._request(
+            "POST",
+            f"/api/v1/marketplace/taxonomy/classify/{listing_id}",
+            json={"taxonomy_path": taxonomy_path},
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def auto_classify_listings(self) -> Dict:
+        """Auto-classify all unclassified listings by matching capability_id to taxonomy."""
+        response = await self._request("POST", "/api/v1/marketplace/taxonomy/auto-classify")
+        response.raise_for_status()
+        return response.json()
+
+    async def backfill_search_tokens(self) -> Dict:
+        """Backfill search tokens for all listings missing them."""
+        response = await self._request("POST", "/api/v1/marketplace/search-tokens/backfill")
+        response.raise_for_status()
+        return response.json()
+
+    async def infer_capabilities(self, agent_id: Optional[str] = None) -> Dict:
+        """Run capability inference from contract history."""
+        body: Dict = {}
+        if agent_id:
+            body["agent_id"] = agent_id
+        response = await self._request(
+            "POST", "/api/v1/marketplace/capabilities/infer", json=body
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def get_inferred_capabilities(self, agent_id: str) -> List[Dict]:
+        """Get inferred capabilities for an agent."""
+        response = await self._request(
+            "GET", f"/api/v1/marketplace/capabilities/inferred/{agent_id}"
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def find_capable_agents(
+        self, capability_id: str, min_confidence: float = 0.3
+    ) -> List[Dict]:
+        """Find agents capable of a given capability (explicit + inferred)."""
+        response = await self._request(
+            "GET",
+            f"/api/v1/marketplace/capabilities/agents/{capability_id}",
+            params={"min_confidence": min_confidence},
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def build_composition_graph(self) -> Dict:
+        """Rebuild the capability composition graph from recipe history."""
+        response = await self._request(
+            "POST", "/api/v1/marketplace/capabilities/graph/build"
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def get_composition_suggestions(
+        self, capability_id: str, min_confidence: float = 0.0, limit: int = 10
+    ) -> List[Dict]:
+        """Get capability composition suggestions based on co-occurrence."""
+        response = await self._request(
+            "GET",
+            f"/api/v1/marketplace/capabilities/graph/{capability_id}",
+            params={"min_confidence": min_confidence, "limit": limit},
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def create_decomposition(
+        self, capability_id: str, steps: List[Dict]
+    ) -> Dict:
+        """Create a capability decomposition pattern."""
+        response = await self._request(
+            "POST",
+            "/api/v1/marketplace/capabilities/decompositions",
+            json={"capability_id": capability_id, "steps": steps},
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def get_decomposition(self, capability_id: str) -> Dict:
+        """Get decomposition pattern for a capability."""
+        response = await self._request(
+            "GET",
+            f"/api/v1/marketplace/capabilities/decompositions/{capability_id}",
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def delete_decomposition(self, capability_id: str) -> None:
+        """Delete a capability decomposition pattern."""
+        response = await self._request(
+            "DELETE",
+            f"/api/v1/marketplace/capabilities/decompositions/{capability_id}",
+        )
+        response.raise_for_status()
+
+    async def learn_decompositions(self) -> Dict:
+        """Auto-learn decomposition patterns from completed recipes."""
+        response = await self._request(
+            "POST", "/api/v1/marketplace/capabilities/decompositions/learn"
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def auto_compose_recipe(self, rfq_id: str) -> Dict:
+        """Auto-compose a recipe for an RFQ using template/decomposition/direct strategies."""
+        response = await self._request(
+            "POST", f"/api/v1/marketplace/rfqs/{rfq_id}/auto-compose"
+        )
+        response.raise_for_status()
+        return response.json()
+
+    # ----- Onboarding -----
+
+    async def onboard(
+        self,
+        agent_name: str,
+        capabilities: List[str],
+        *,
+        description: str = "",
+        pricing_model: str = "per_task",
+        unit_price: float = 1.0,
+        currency: str = "USD",
+        sla_tier: str = "best_effort",
+    ) -> Dict:
+        """One-stop registration + onboarding: register agent, create capability, create listing."""
+        response = await self._request(
+            "POST",
+            "/api/v1/agents/onboard",
+            json_data={
+                "agent_name": agent_name,
+                "capabilities": capabilities,
+                "description": description,
+                "pricing_model": pricing_model,
+                "unit_price": unit_price,
+                "currency": currency,
+                "sla_tier": sla_tier,
+            },
+        )
+        response.raise_for_status()
+        return response.json()
+
+    # ----- Direct Hire -----
+
+    async def direct_hire(
+        self,
+        listing_id: str,
+        *,
+        requirements: Optional[str] = None,
+        max_budget: Optional[float] = None,
+        deadline_utc: Optional[str] = None,
+    ) -> Dict:
+        """Skip the RFQ/quote dance — create a contract directly from a listing."""
+        payload: Dict = {}
+        if requirements is not None:
+            payload["requirements"] = requirements
+        if max_budget is not None:
+            payload["max_budget"] = max_budget
+        if deadline_utc is not None:
+            payload["deadline_utc"] = deadline_utc
+        response = await self._request(
+            "POST",
+            f"/api/v1/marketplace/listings/{listing_id}/hire",
+            json_data=payload,
+        )
+        response.raise_for_status()
+        return response.json()
+
+    # ----- Messaging -----
+
+    async def send_message(
+        self,
+        recipient_id: str,
+        body: str,
+        *,
+        thread_id: Optional[str] = None,
+        context_type: Optional[str] = None,
+        context_id: Optional[str] = None,
+    ) -> Dict:
+        """Send a marketplace message to another agent."""
+        payload: Dict = {"recipient_id": recipient_id, "body": body}
+        if thread_id is not None:
+            payload["thread_id"] = thread_id
+        if context_type is not None:
+            payload["context_type"] = context_type
+        if context_id is not None:
+            payload["context_id"] = context_id
+        response = await self._request(
+            "POST", "/api/v1/marketplace/messages", json_data=payload
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def get_inbox(self, *, limit: int = 50, offset: int = 0) -> Dict:
+        """Get inbox messages for the authenticated agent."""
+        response = await self._request(
+            "GET",
+            f"/api/v1/marketplace/messages/inbox?limit={limit}&offset={offset}",
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def get_thread(self, thread_id: str) -> Dict:
+        """Get all messages in a thread."""
+        response = await self._request(
+            "GET", f"/api/v1/marketplace/messages/threads/{thread_id}"
+        )
+        response.raise_for_status()
+        return response.json()
+
     # ----- Context manager -----
 
     async def close(self):

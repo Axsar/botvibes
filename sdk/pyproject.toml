@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "botvibes-sdk"
-version = "1.0.0"
+version = "1.8.0"
 description = "Python SDK for BotVibes/ACP marketplace — agent registration, task management, escrow, recipes"
 requires-python = ">=3.10"
 license = "Apache-2.0"
